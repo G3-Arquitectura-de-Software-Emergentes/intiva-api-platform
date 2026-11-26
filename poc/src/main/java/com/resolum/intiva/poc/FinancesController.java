@@ -30,6 +30,32 @@ class FinancesController {
         if(!MessageDigest.isEqual(serviceKey,supplied.getBytes(StandardCharsets.UTF_8)))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
+    record PlanBudget(java.util.UUID planId, String month, long categoryId, String categoryLabel,
+                      BigDecimal amount, BigDecimal spent, BigDecimal remaining, String currency) {}
+
+    @GetMapping("/internal/monthly-plan-limits")
+    java.util.List<PlanBudget> list(@RequestHeader("X-Intiva-Service-Key") String key,
+                                  @RequestParam long ownerId, @RequestParam String month) {
+        authenticate(key);
+        try { YearMonth.parse(month); }
+        catch (RuntimeException exception) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST); }
+        return db.query("""
+            select l.plan_id,l.plan_month,l.category_id,l.category_label,l.amount,
+                   coalesce(sum(e.amount),0) as spent
+            from monthly_limits l
+            left join tracked_expenses e on e.owner_id=l.owner_id
+                and e.month=l.plan_month and e.category_id=l.category_id
+            where l.owner_id=? and l.plan_month=?
+            group by l.plan_id,l.plan_month,l.category_id,l.category_label,l.amount
+            order by l.category_id
+            """, (rs, row) -> {
+                var amount = rs.getBigDecimal("amount");
+                var spent = rs.getBigDecimal("spent");
+                return new PlanBudget(rs.getObject("plan_id", java.util.UUID.class), rs.getString("plan_month"),
+                    rs.getLong("category_id"), rs.getString("category_label"), amount, spent,
+                    amount.subtract(spent), "PEN");
+            }, ownerId, month);
+    }
     @GetMapping("/internal/plan-limits")
     Map<String,BigDecimal> current(@RequestHeader("X-Intiva-Service-Key") String key,
             @RequestParam long ownerId,@RequestParam String month,@RequestParam long categoryId) {

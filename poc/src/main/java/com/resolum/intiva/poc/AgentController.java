@@ -69,6 +69,20 @@ class AgentController {
     record Expense(YearMonth month,long category,BigDecimal amount){}
     record Insights(String period, int smallExpenseCount, BigDecimal smallExpenseTotal, String note){}
 
+    @GetMapping("/plan-limits")
+    List<FinancesController.PlanBudget> limits(@RequestHeader("Authorization") String token,
+                                              @RequestParam String month) {
+        long owner = legacy.owner(token);
+        var period = month(month);
+        try {
+            return finances.get().uri("/internal/monthly-plan-limits?ownerId={o}&month={m}", owner, period.toString())
+                .header("X-Intiva-Service-Key", key).retrieve()
+                .body(new org.springframework.core.ParameterizedTypeReference<List<FinancesController.PlanBudget>>() {});
+        } catch (org.springframework.web.client.RestClientException exception) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "No se pudieron consultar los presupuestos del plan.");
+        }
+    }
+
     @PostMapping("/category-suggestions")
     Suggestion suggest(@RequestHeader("Authorization") String token,@RequestBody SuggestionRequest req){
         long owner=legacy.owner(token);
