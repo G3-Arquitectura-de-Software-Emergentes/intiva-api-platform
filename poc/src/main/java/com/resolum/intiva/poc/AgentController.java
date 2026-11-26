@@ -115,6 +115,19 @@ class AgentController {
     }
     @GetMapping("/monthly-plans/{id}")
     View get(@RequestHeader("Authorization") String token,@PathVariable UUID id){return load(id,legacy.owner(token)).view();}
+    @PostMapping("/monthly-plans/{id}/discard")
+    View discard(@RequestHeader("Authorization") String token,@PathVariable UUID id,@RequestBody Approval req) {
+        long owner = legacy.owner(token);
+        var plan = load(id, owner);
+        if (plan.version() != req.version()) throw conflict();
+        if (plan.status().equals("DISCARDED")) return plan.view();
+        int changed = db.update("""
+            update monthly_plans set status='DISCARDED'
+            where id=? and owner_id=? and version=? and status='DRAFT'
+            """, id, owner, req.version());
+        if (changed != 1) throw conflict();
+        return load(id, owner).view();
+    }
     @GetMapping("/planning-goals")
     List<Goal> goals(@RequestHeader("Authorization") String token){
         return goalsFor(legacy.owner(token),token);
