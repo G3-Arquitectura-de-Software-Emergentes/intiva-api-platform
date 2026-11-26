@@ -23,6 +23,6 @@ public record TransactionWithCategoryDesignResource(
         String transactionType,
         Long categoryId,
         String registeredAt,
-        CategoryDesignResource categoryDesign
-) {
+        CategoryDesignResource categoryDesign,
+        boolean aiCategorized) {
 }

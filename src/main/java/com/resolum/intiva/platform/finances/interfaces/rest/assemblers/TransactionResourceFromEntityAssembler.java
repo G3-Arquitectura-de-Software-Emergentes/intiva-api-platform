@@ -40,7 +40,8 @@ public class TransactionResourceFromEntityAssembler {
                 new CategoryDesignResource(
                         entity.categoryColor(),
                         entity.categoryIcon()
-                )
+                ),
+                entity.transaction().isAiCategorized()
         );
     }
 
@@ -83,7 +84,8 @@ public class TransactionResourceFromEntityAssembler {
                 entity.getPerformedByUserId().getValue(),
                 entity.getTransactionType().name(),
                 entity.getCategoryId().getValue(),
-                entity.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime().toString()
+                entity.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime().toString(),
+                entity.isAiCategorized()
         );
     }
 

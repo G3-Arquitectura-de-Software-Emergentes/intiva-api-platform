@@ -51,6 +51,8 @@ public record RegisterTransactionResource(
         Long baseAccountVersion,
 
         @Schema(description = "Transaction occurrence timestamp. This is used to track when the transaction occurred.", example = "2024-06-01T12:00:00Z")
-        Instant occurredAt
+        Instant occurredAt,
+
+        Boolean aiCategorized
 ) {
 }
