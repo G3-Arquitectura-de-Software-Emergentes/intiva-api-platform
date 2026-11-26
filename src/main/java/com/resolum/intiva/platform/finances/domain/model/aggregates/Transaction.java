@@ -65,6 +65,10 @@ public class Transaction extends TransactionEntry {
     public Transaction(@Valid Money amount, String description, Long ownerId, @Valid FinancialAccountId financialAccountId, @Valid UserId performedByUserId, TransactionTypes transactionType, @Valid CategoryId categoryId, OwnerTypes ownerTypes, String clientOperationId, Instant occurredAt) {
         super(amount, description, ownerId, financialAccountId, performedByUserId, ownerTypes);
 
+        if (ownerId == null || ownerId <= 0) {
+            throw new IllegalArgumentException("Owner ID must be positive");
+        }
+
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Description cannot be null or blank");
         }
