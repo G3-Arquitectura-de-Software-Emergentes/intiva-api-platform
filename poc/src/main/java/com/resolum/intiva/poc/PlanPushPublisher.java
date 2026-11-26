@@ -37,7 +37,7 @@ class PlanPushPublisher {
         var pending = db.query("""
             select event_id,plan_id,owner_id,message from plan_notices
             where push_sent_at is null and push_next_attempt <= now()
-            order by created_at limit 1 for update skip locked
+            order by push_next_attempt,created_at limit 1 for update skip locked
             """, (rs, row) -> new Push(rs.getObject("event_id", UUID.class),
                 rs.getObject("plan_id", UUID.class), rs.getLong("owner_id"), rs.getString("message")));
         for (var push : pending) {
