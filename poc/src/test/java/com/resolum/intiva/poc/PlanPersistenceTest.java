@@ -44,7 +44,7 @@ class PlanPersistenceTest {
         when(legacy.categories(owner,"owner")).thenReturn(List.of(new LegacyClient.Category(17,"Comida")));
         when(model.propose(anyList())).thenReturn(new GeminiPlanner.Advice(17,new BigDecimal("520.00"),"Revisa el límite"));
         when(legacy.get("/api/v1/saving-goals?userId={id}","owner",owner)).thenReturn(json.readTree(
-            "[{\"id\":44,\"ownerType\":\"INDIVIDUAL\",\"ownerId\":"+owner+",\"title\":\"Reserva\",\"currencyCode\":\"PEN\"}]"));
+            "[{\"id\":44,\"ownerType\":\"INDIVIDUAL\",\"actorUserId\":"+owner+",\"status\":\"INPROGRESS\",\"title\":\"Reserva\",\"currencyCode\":\"PEN\"}]"));
         var savings=new PlannedContributionsController(db,KEY);
         var reminders=new PlanRemindersController(db,KEY);
         var calls=new AtomicInteger();
@@ -73,6 +73,14 @@ class PlanPersistenceTest {
                 exchange.sendResponseHeaders(200,payload.length);exchange.getResponseBody().write(payload);
             } catch(Exception e){exchange.sendResponseHeaders(500,-1);}
             finally{exchange.close();}
+        });
+        http.createContext("/internal/monthly-plan-limits", exchange -> {
+            try {
+                byte[] payload = json.writeValueAsBytes(finance.list(KEY, owner, "2026-12"));
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, payload.length);
+                exchange.getResponseBody().write(payload);
+            } finally { exchange.close(); }
         });
         http.createContext("/internal/plan-reminders", exchange -> {
             try {
@@ -104,6 +112,32 @@ class PlanPersistenceTest {
             assertEquals(1,db.queryForObject("select count(*) from plan_reminders where plan_id=?",Integer.class,draft.id()));
             assertEquals(1,db.queryForObject("select count(*) from monthly_limits where owner_id=?",Integer.class,owner));
             assertEquals(new BigDecimal("510.00"),db.queryForObject("select amount from monthly_limits where owner_id=?",BigDecimal.class,owner));
+            assertEquals(1, agent.limits("owner", "2026-12").size());
+            assertThrows(ResponseStatusException.class, () -> agent.discard("owner", draft.id(), new AgentController.Approval(2)));
+            var discarded = agent.generate("owner", new AgentController.Generate("2026-12"));
+            assertThrows(ResponseStatusException.class, () -> agent.discard("other", discarded.id(), new AgentController.Approval(1)));
+            assertThrows(ResponseStatusException.class, () -> agent.discard("owner", discarded.id(), new AgentController.Approval(2)));
+            assertEquals("DISCARDED", agent.discard("owner", discarded.id(), new AgentController.Approval(1)).status());
+            assertEquals("DISCARDED", agent.discard("owner", discarded.id(), new AgentController.Approval(1)).status());
+            assertThrows(ResponseStatusException.class, () -> agent.approve("owner", discarded.id(), new AgentController.Approval(1)));
+            var income = new BigDecimal("1000.00");
+            when(model.propose(anyList(), eq(income))).thenReturn(
+                new GeminiPlanner.Advice(17, new BigDecimal("500.00"), "Revisa ingresos y gastos."));
+            assertEquals(income, agent.generate("owner", new AgentController.Generate("2026-12", income)).expectedIncome());
+            assertThrows(ResponseStatusException.class,
+                () -> agent.generate("owner", new AgentController.Generate("2026-12", new BigDecimal("-1"))));
+            when(legacy.get("/api/v1/personal-expenses", "owner")).thenReturn(json.readTree("""
+                [{"month":"2026-11","categoryId":17,"amount":8.50},
+                 {"month":"2026-11","categoryId":17,"amount":4.00},
+                 {"month":"2026-11","categoryId":18,"amount":10.00},
+                 {"month":"2026-11","categoryId":18,"amount":50.00}]
+                """));
+            var insights = agent.insights("owner", "2026-11");
+            assertEquals(3, insights.smallExpenseCount());
+            assertEquals(0, new BigDecimal("22.50").compareTo(insights.smallExpenseTotal()));
+            assertEquals(2, insights.categories().size());
+            assertEquals(0, new BigDecimal("12.50").compareTo(insights.categories().getFirst().total()));
+            assertEquals("Comida", insights.categories().getFirst().label());
             var payload=db.queryForObject("select payload from limit_outbox where plan_id=?",String.class,draft.id());
             var consumer=new CommunicationsController(db,json,legacy);
             var message=MessageBuilder.withBody(payload.getBytes(StandardCharsets.UTF_8)).build();

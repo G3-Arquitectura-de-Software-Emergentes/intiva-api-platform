@@ -24,6 +24,8 @@ class GatewayRoutesTest {
             for (var pair: new String[][]{
                 {"/api/v1/monthly-plans","agent"},
                 {"/api/v1/monthly-plans/id/approve","agent"},
+                {"/api/v1/monthly-plans/id/discard","agent"},
+                {"/api/v1/plan-limits","agent"},
                 {"/api/v1/category-suggestions","agent"},
                 {"/api/v1/plan-notifications","communications"},
                 {"/api/v1/authentication/sign-in","legacy"}}) {
@@ -32,6 +34,8 @@ class GatewayRoutesTest {
             }
             assertThrows(org.springframework.web.client.HttpClientErrorException.NotFound.class,
                 ()->client.get().uri("/internal/plan-limits").retrieve().toBodilessEntity());
+            assertThrows(org.springframework.web.client.HttpClientErrorException.NotFound.class,
+                ()->client.post().uri("/internal/plan-push").retrieve().toBodilessEntity());
         } finally {legacy.stop(0);agent.stop(0);comm.stop(0);}
     }
     private static String url(HttpServer s){return "http://127.0.0.1:"+s.getAddress().getPort();}
