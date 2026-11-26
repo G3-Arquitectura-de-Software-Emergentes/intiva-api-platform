@@ -13,4 +13,5 @@ alter table monthly_plans add column if not exists reminder_label varchar(120);
 alter table monthly_plans add column if not exists limit_applied boolean not null default false;
 alter table monthly_plans add column if not exists contribution_applied boolean not null default false;
 alter table monthly_plans add column if not exists reminder_applied boolean not null default false;
+alter table monthly_plans add column if not exists expected_income numeric(10,2);
 update monthly_plans set limit_applied=true where status='ACTIVE' and not limit_applied;

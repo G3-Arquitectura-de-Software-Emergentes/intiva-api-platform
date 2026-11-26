@@ -38,7 +38,9 @@ class AgentController {
     }
     record SuggestionRequest(String description,BigDecimal amount,String currency){}
     record Suggestion(String status,Long categoryId,String label){}
-    record Generate(String month){}
+    record Generate(String month, BigDecimal expectedIncome) {
+        Generate(String month) { this(month, null); }
+    }
     record Update(int version,BigDecimal proposedLimit,Long goalId,BigDecimal contribution,
                   LocalDate reminderDate,String reminderLabel) {
         Update(int version,BigDecimal proposedLimit){this(version,proposedLimit,null,null,null,null);}
@@ -47,11 +49,11 @@ class AgentController {
     record Approval(int version){}
     record Action(String id,String type,long categoryId,String label,BigDecimal currentLimit,BigDecimal projectedExpense,
                   BigDecimal proposedLimit,String currency,String status){}
-    record View(UUID id,int version,String month,String status,String explanation,List<Action> actions){}
+    record View(UUID id,int version,String month,String status,String explanation,List<Action> actions,BigDecimal expectedIncome){}
     record Plan(UUID id,long owner,String month,int version,String status,long categoryId,String label,
                 BigDecimal projected,BigDecimal proposed,BigDecimal previous,String explanation,UUID eventId,
                 Long goalId,String goalLabel,BigDecimal contribution,LocalDate reminderDate,String reminderLabel,
-                boolean limitApplied,boolean contributionApplied,boolean reminderApplied){
+                boolean limitApplied,boolean contributionApplied,boolean reminderApplied,BigDecimal expectedIncome){
         private String progress(boolean applied){
             return applied || status.equals("ACTIVE")?"APPLIED":switch(status){
                 case "FAILED","APPLYING"->"PENDING";default->"PROPOSED";};
@@ -63,7 +65,7 @@ class AgentController {
                 contribution,"PEN",progress(contributionApplied)));
             if(reminderDate!=null)actions.add(new Action("reminder","PAYMENT_REMINDER",0,reminderDate+" · "+reminderLabel,
                 null,null,null,"PEN",progress(reminderApplied)));
-            return new View(id,version,month,status,explanation,actions);
+            return new View(id,version,month,status,explanation,actions,expectedIncome);
         }
     }
     record Expense(YearMonth month,long category,BigDecimal amount){}
@@ -117,6 +119,8 @@ class AgentController {
     @ResponseStatus(HttpStatus.CREATED)
     View generate(@RequestHeader("Authorization") String token,@RequestBody Generate req){
         long owner=legacy.owner(token); var month=month(req.month());
+        if (req.expectedIncome() != null && !validAmount(req.expectedIncome()))
+            throw invalid("Indica ingresos previstos positivos con hasta dos decimales.");
         var history=history(token).stream().filter(e->e.month().isBefore(month) &&
             !e.month().isBefore(month.minusMonths(3))).toList();
         var categories=legacy.categories(owner,token);
@@ -128,14 +132,14 @@ class AgentController {
             currentLimit(owner,month.toString(),c.id()))).toList();
         if(projections.isEmpty()) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
             "Registra gastos con categoría en los últimos tres meses antes de generar un plan.");
-        var advice=ai.propose(projections);
+        var advice=req.expectedIncome() == null ? ai.propose(projections) : ai.propose(projections, req.expectedIncome());
         var selected=projections.stream().filter(x->x.categoryId()==advice.categoryId()).findFirst().orElseThrow();
         var id=UUID.randomUUID();
         db.update("""
-            insert into monthly_plans(id,owner_id,month,version,status,category_id,label,projected,proposed,previous,explanation,event_id)
-            values(?,?,?,1,'DRAFT',?,?,?,?,?,?,?)
+            insert into monthly_plans(id,owner_id,month,version,status,category_id,label,projected,proposed,previous,explanation,event_id,expected_income)
+            values(?,?,?,1,'DRAFT',?,?,?,?,?,?,?,?)
             """,id,owner,req.month(),selected.categoryId(),selected.label(),selected.expected(),advice.proposedLimit(),
-            selected.currentLimit(),advice.explanation(),UUID.randomUUID());
+            selected.currentLimit(),advice.explanation(),UUID.randomUUID(),req.expectedIncome());
         return load(id,owner).view();
     }
     @GetMapping("/monthly-plans/{id}")
@@ -258,7 +262,8 @@ class AgentController {
                 rs.getBigDecimal("proposed"),rs.getBigDecimal("previous"),rs.getString("explanation"),
                 rs.getObject("event_id",UUID.class),rs.getObject("goal_id",Long.class),rs.getString("goal_label"),
                 rs.getBigDecimal("contribution"),rs.getObject("reminder_date",LocalDate.class),rs.getString("reminder_label"),
-                rs.getBoolean("limit_applied"),rs.getBoolean("contribution_applied"),rs.getBoolean("reminder_applied")),id,owner)
+                rs.getBoolean("limit_applied"),rs.getBoolean("contribution_applied"),rs.getBoolean("reminder_applied"),
+                rs.getBigDecimal("expected_income")),id,owner)
             .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
     static boolean validAmount(BigDecimal v){return v!=null && v.signum()>0 && v.scale()<=2 && v.compareTo(new BigDecimal("10000000"))<0;}
