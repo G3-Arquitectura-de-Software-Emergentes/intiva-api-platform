@@ -73,7 +73,7 @@ class AgentController {
     Suggestion suggest(@RequestHeader("Authorization") String token,@RequestBody SuggestionRequest req){
         long owner=legacy.owner(token);
         if(req.description()==null || req.description().isBlank() || req.description().length()>180 ||
-            !validAmount(req.amount()) || !"PEN".equals(req.currency())) throw invalid("Ingresa una descripciÃ³n y un monto en soles.");
+            !validAmount(req.amount()) || !"PEN".equals(req.currency())) throw invalid("Ingresa una descripción y un monto en soles.");
         var categories=legacy.categories(owner,token);
         long id=ai.classify(req.description(),categories);
         return categories.stream().filter(c->c.id()==id).findFirst()
@@ -102,7 +102,7 @@ class AgentController {
             c.id(),c.label(),totals.get(c.id()).divide(BigDecimal.valueOf(periods),2,RoundingMode.HALF_UP),
             currentLimit(owner,month.toString(),c.id()))).toList();
         if(projections.isEmpty()) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-            "Registra gastos con categorÃ­a en los Ãºltimos tres meses antes de generar un plan.");
+            "Registra gastos con categoría en los últimos tres meses antes de generar un plan.");
         var advice=ai.propose(projections);
         var selected=projections.stream().filter(x->x.categoryId()==advice.categoryId()).findFirst().orElseThrow();
         var id=UUID.randomUUID();
@@ -133,7 +133,7 @@ class AgentController {
     @PatchMapping("/monthly-plans/{id}")
     View edit(@RequestHeader("Authorization") String token,@PathVariable UUID id,@RequestBody Update req){
         long owner=legacy.owner(token); var plan=load(id,owner);
-        if(!validAmount(req.proposedLimit()))throw invalid("El lÃ­mite debe ser positivo y tener hasta dos decimales.");
+        if(!validAmount(req.proposedLimit()))throw invalid("El límite debe ser positivo y tener hasta dos decimales.");
         if((req.goalId()==null)!=(req.contribution()==null) || req.contribution()!=null && !validAmount(req.contribution()))
             throw invalid("Elige una meta y un aporte válido.");
         String goalLabel=req.goalId()==null?null:goalsFor(owner,token).stream()
@@ -197,7 +197,7 @@ class AgentController {
             if(result==null || !result.path("amount").isNumber())return null;
             return result.path("amount").decimalValue();
         } catch(RuntimeException ex){
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"No se pudo consultar el lÃ­mite vigente en Finanzas.");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"No se pudo consultar el límite vigente en Finanzas.");
         }
     }
     private List<Expense> history(String token) {
@@ -230,5 +230,5 @@ class AgentController {
         throw invalid("Indica el mes con formato AAAA-MM.");
     }
     private static ResponseStatusException invalid(String message){return new ResponseStatusException(HttpStatus.BAD_REQUEST,message);}
-    private static ResponseStatusException conflict(){return new ResponseStatusException(HttpStatus.CONFLICT,"El plan cambiÃ³. Consulta la versiÃ³n vigente.");}
+    private static ResponseStatusException conflict(){return new ResponseStatusException(HttpStatus.CONFLICT,"El plan cambió. Consulta la versión vigente.");}
 }
