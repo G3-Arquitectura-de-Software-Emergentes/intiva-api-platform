@@ -67,7 +67,9 @@ class AgentController {
         }
     }
     record Expense(YearMonth month,long category,BigDecimal amount){}
-    record Insights(String period, int smallExpenseCount, BigDecimal smallExpenseTotal, String note){}
+    record InsightCategory(long categoryId, String label, BigDecimal total) {}
+    record Insights(String period, int smallExpenseCount, BigDecimal smallExpenseTotal, String note,
+                    List<InsightCategory> categories){}
 
     @GetMapping("/plan-limits")
     List<FinancesController.PlanBudget> limits(@RequestHeader("Authorization") String token,
@@ -95,12 +97,21 @@ class AgentController {
     }
     @GetMapping("/financial-insights")
     Insights insights(@RequestHeader("Authorization") String token,@RequestParam String month) {
-        legacy.owner(token); var period=month(month);
+        long owner = legacy.owner(token); var period=month(month);
         var all=history(token).stream().filter(e->e.month().equals(period)).toList();
         if(all.isEmpty()) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"No hay gastos en soles para ese mes.");
         var small=all.stream().filter(e->e.amount().compareTo(new BigDecimal("10.00"))<=0).toList();
+        var labels = new HashMap<Long, String>();
+        for (var category : legacy.categories(owner, token)) labels.put(category.id(), category.label());
+        var totals = new TreeMap<Long, BigDecimal>();
+        for (var expense : small) totals.merge(expense.category(), expense.amount(), BigDecimal::add);
+        var categories = totals.entrySet().stream()
+            .map(entry -> new InsightCategory(entry.getKey(),
+                labels.getOrDefault(entry.getKey(), "Categoría " + entry.getKey()), entry.getValue()))
+            .sorted(Comparator.comparing(InsightCategory::total).reversed().thenComparingLong(InsightCategory::categoryId))
+            .toList();
         return new Insights(month,small.size(),small.stream().map(Expense::amount).reduce(BigDecimal.ZERO,BigDecimal::add),
-            "El resumen considera gastos de hasta S/ 10. Revisa si se repiten antes de ajustar una meta.");
+            "El resumen considera gastos de hasta S/ 10. Revisa si se repiten antes de ajustar una meta.", categories);
     }
     @PostMapping("/monthly-plans")
     @ResponseStatus(HttpStatus.CREATED)
