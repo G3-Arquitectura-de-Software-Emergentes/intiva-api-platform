@@ -13,7 +13,7 @@ $keys = @("POSTGRES_PASSWORD","AGENT_DB_PASSWORD","FINANCES_DB_PASSWORD",
     "LEGACY_JWT_SECRET","INTIVA_SERVICE_KEY","RABBITMQ_PASSWORD")
 $lines = foreach ($key in $keys) { "$key=$(New-LocalSecret)" }
 $lines += "GEMINI_API_KEY="
-$lines += "GEMINI_MODEL=gemini-2.5-flash"
+$lines += "GEMINI_MODEL=gemini-3.1-flash-lite"
 $lines += "INTIVA_PLAN_PUSH_ENABLED=false"
 $lines += "FIREBASE_PROJECT_ID="
 $lines += "FIREBASE_CREDENTIALS_BASE64="

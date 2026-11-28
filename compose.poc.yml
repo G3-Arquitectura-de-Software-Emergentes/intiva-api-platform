@@ -82,7 +82,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${AGENT_DB_PASSWORD:?Set AGENT_DB_PASSWORD}
       INTIVA_SERVICE_KEY: ${INTIVA_SERVICE_KEY:?Set INTIVA_SERVICE_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
     depends_on:
       postgres: {condition: service_healthy}
       legacy: {condition: service_started}

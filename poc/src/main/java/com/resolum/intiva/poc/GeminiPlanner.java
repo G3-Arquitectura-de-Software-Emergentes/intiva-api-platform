@@ -21,7 +21,7 @@ class GeminiPlanner {
     private final ChatClient client;
     private final ObjectMapper json;
     GeminiPlanner(ObjectMapper json,@Value("${GEMINI_API_KEY:}") String key,
-                  @Value("${GEMINI_MODEL:gemini-2.5-flash}") String model) {
+                  @Value("${GEMINI_MODEL:gemini-3.1-flash-lite}") String model) {
         this.json=json;
         if(key.isBlank()) { client=null; return; }
         var genai=Client.builder().apiKey(key).build();

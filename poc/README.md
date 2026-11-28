@@ -47,6 +47,23 @@ La PoC persiste un límite mensual por categoría en Finances. Android consulta 
 
 Para verificar localmente: confirmar que repetir la aprobación no duplica límite, aporte ni recordatorio; registrar un gasto nuevo que cruce el límite y comprobar un solo aviso; probar además una meta que no pertenezca al usuario y un plan con versión obsoleta.
 
+## Modelo Gemini y actualización del despliegue en AWS
+
+El modelo por defecto es `gemini-3.1-flash-lite`, con identificador fijo, sin alias `latest` ni sufijo `preview`. Compose, el inicializador, la plantilla de entorno y el fallback de Java usan el mismo valor. Se puede sobrescribir mediante `GEMINI_MODEL` para una versión fija validada con la cuenta de despliegue.
+
+Un `.env.poc` existente conserva sus valores: actualizar explícitamente `GEMINI_MODEL=gemini-3.1-flash-lite` si todavía contiene el modelo anterior. No regenerar el archivo, porque contiene las credenciales de las bases y otros servicios. Después de integrar el PR, actualizar la VM desde `main` y reconstruir:
+
+```bash
+git switch main
+git pull --ff-only origin main
+docker compose --env-file .env.poc -f compose.poc.yml up -d --build
+python3 poc/verify_local_flow.py --gateway http://127.0.0.1:8080 --compose-project intiva-poc --restart-broker
+```
+
+Usar el puerto y el nombre de proyecto Compose que ya tenga la VM; conservar ese nombre mantiene los volúmenes existentes. La comprobación interrumpe brevemente RabbitMQ y debe ejecutarse durante la validación coordinada del despliegue.
+
+Para habilitar el push en la VM, transferir por un canal privado el JSON de cuenta de servicio de Firebase Admin del proyecto `intiva-1406c`. No es el `google-services.json` de Android. Configurar en el entorno del servidor `INTIVA_PLAN_PUSH_ENABLED=true`, `FIREBASE_PROJECT_ID=intiva-1406c` y `FIREBASE_CREDENTIALS_BASE64` con la codificación Base64 del archivo JSON completo. El helper `Configure-FirebasePush.ps1` realiza esta configuración donde esté disponible PowerShell. Recrear `legacy` y `communications` después de cambiar estas variables. Mantener el JSON y `.env.poc` fuera de Git y con permisos restringidos. La verificación del flujo backend no confirma por sí sola la recepción push: hace falta una sesión móvil con token de dispositivo registrado.
+
 ## Contratos de integración con Android
 
 El descarte usa `POST /api/v1/monthly-plans/{id}/discard` con la versión vigente. La transición solo acepta borradores del titular y devuelve `DISCARDED`; una aprobación o edición posterior se rechaza con 409. El Gateway mantiene las rutas internas fuera del acceso de la app.
