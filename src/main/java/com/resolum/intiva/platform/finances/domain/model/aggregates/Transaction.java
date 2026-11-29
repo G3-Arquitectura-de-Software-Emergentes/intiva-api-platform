@@ -49,6 +49,13 @@ public class Transaction extends TransactionEntry {
      */
     private Instant occurredAt;
 
+    // Nullable for rows created before the AI categorization feature.
+    private Boolean aiCategorized = false;
+
+    public boolean isAiCategorized() {
+        return Boolean.TRUE.equals(aiCategorized);
+    }
+
     // Constructor with validation for mandatory fields and business rules.
     public Transaction(@Valid Money amount, String description, Long ownerId, @Valid FinancialAccountId financialAccountId, @Valid UserId performedByUserId, TransactionTypes transactionType, @Valid CategoryId categoryId, OwnerTypes ownerTypes) {
         this(amount, description, ownerId, financialAccountId, performedByUserId, transactionType, categoryId, ownerTypes, UUID.randomUUID().toString(), null);
@@ -57,6 +64,10 @@ public class Transaction extends TransactionEntry {
     // Constructor with validation for mandatory fields, idempotency metadata, and business rules.
     public Transaction(@Valid Money amount, String description, Long ownerId, @Valid FinancialAccountId financialAccountId, @Valid UserId performedByUserId, TransactionTypes transactionType, @Valid CategoryId categoryId, OwnerTypes ownerTypes, String clientOperationId, Instant occurredAt) {
         super(amount, description, ownerId, financialAccountId, performedByUserId, ownerTypes);
+
+        if (ownerId == null || ownerId <= 0) {
+            throw new IllegalArgumentException("Owner ID must be positive");
+        }
 
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Description cannot be null or blank");
@@ -76,6 +87,7 @@ public class Transaction extends TransactionEntry {
      */
     public Transaction(RegisterTransactionCommand command) {
         this(command.amount(), command.description(), command.ownerId(), command.financialAccountId(), command.performedByUserId(), command.transactionType(), command.categoryId(), command.ownerTypes(), command.clientOperationId(), command.occurredAt());
+        this.aiCategorized = command.aiCategorized() && command.transactionType() == TransactionTypes.EXPENSE;
     }
 
     /**
@@ -109,5 +121,6 @@ public class Transaction extends TransactionEntry {
      */
     public void editCategory(CategoryId newCategoryId) {
         this.categoryId = newCategoryId;
+        this.aiCategorized = false;
     }
 }

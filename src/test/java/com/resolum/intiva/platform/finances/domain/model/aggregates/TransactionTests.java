@@ -3,8 +3,14 @@ package com.resolum.intiva.platform.finances.domain.model.aggregates;
 import com.resolum.intiva.platform.shared.domain.valueobjects.TransactionTypes;
 import com.resolum.intiva.platform.shared.domain.valueobjects.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -75,11 +81,12 @@ public class TransactionTests {
     }
 
     /**
-     * Test case to verify that creating a Transaction with an invalid ownerId (empty string) throws an IllegalArgumentException.
-     * This test ensures that the constructor of the Transaction class correctly validates the ownerId parameter and throws an exception when an invalid value is provided, thus preventing the creation of a Transaction with an empty ownerId.
+     * A transaction requires a non-null, positive owner ID.
      */
-    @Test
-    void create_shouldThrowException_whenOwnerIdIsInvalid() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0, -1})
+    void create_shouldThrowException_whenOwnerIdIsInvalid(Long ownerId) {
         // Arrange
         var money = new Money(BigDecimal.valueOf(10.00), CurrencyCodes.PEN);
         var description = "Test transaction";
@@ -90,7 +97,7 @@ public class TransactionTests {
         var ownerType = OwnerTypes.INDIVIDUAL;
 
         // Act & Assert
-        assertThrows(IllegalArgumentException.class, () -> new Transaction(money, description, 1L, financialAccountId, performedByUserId, transactionType, categoryId, ownerType));
+        assertThrows(IllegalArgumentException.class, () -> new Transaction(money, description, ownerId, financialAccountId, performedByUserId, transactionType, categoryId, ownerType));
     }
 
     /**
@@ -158,6 +165,8 @@ public class TransactionTests {
 
         // Act
         var newAmount = new Money(BigDecimal.valueOf(20.00), CurrencyCodes.PEN);
+        // JPA populates this audit field when saving; this unit test does not persist.
+        ReflectionTestUtils.setField(transaction, "createdAt", Instant.now());
         transaction.editAmount(newAmount);
 
         // Assert
@@ -228,9 +237,10 @@ public class TransactionTests {
         var transaction = new Transaction(money, description, ownerId, financialAccountId, performedByUserId, transactionType, categoryId, ownerType);
 
         // Act
-        transaction.getCreatedAt().minusSeconds(4 * 24 * 60 * 60); // Simulate transaction created 4 days ago
+        ReflectionTestUtils.setField(transaction, "createdAt", Instant.now().minus(4, ChronoUnit.DAYS));
 
         // Assert
         assertThrows(IllegalArgumentException.class, () -> transaction.editAmount(new Money(BigDecimal.valueOf(20.00), CurrencyCodes.PEN)));
+        assertEquals(money, transaction.getAmount());
     }
 }

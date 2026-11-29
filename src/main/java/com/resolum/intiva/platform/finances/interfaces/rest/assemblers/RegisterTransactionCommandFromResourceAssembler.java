@@ -67,7 +67,8 @@ public class RegisterTransactionCommandFromResourceAssembler {
                 ownerType,
                 clientOperationId,
                 resource.baseAccountVersion(),
-                resource.occurredAt()
+                resource.occurredAt(),
+                Boolean.TRUE.equals(resource.aiCategorized())
         );
     }
 }

@@ -26,6 +26,14 @@ public record RegisterTransactionCommand(
         OwnerTypes ownerTypes,
         String clientOperationId,
         Long baseAccountVersion,
-        Instant occurredAt
+        Instant occurredAt,
+        boolean aiCategorized
         ) {
+    public RegisterTransactionCommand(Money amount, String description, Long ownerId,
+            FinancialAccountId financialAccountId, UserId performedByUserId, TransactionTypes transactionType,
+            CategoryId categoryId, OwnerTypes ownerTypes, String clientOperationId, Long baseAccountVersion,
+            Instant occurredAt) {
+        this(amount, description, ownerId, financialAccountId, performedByUserId, transactionType,
+            categoryId, ownerTypes, clientOperationId, baseAccountVersion, occurredAt, false);
+    }
 }

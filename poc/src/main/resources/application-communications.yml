@@ -1,0 +1,8 @@
+spring:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:communications.sql
+intiva:
+  plan-push:
+    enabled: ${INTIVA_PLAN_PUSH_ENABLED:false}

@@ -24,5 +24,6 @@ public record TransactionResource(
         Long actorUserId,
         String transactionType,
         Long categoryId,
-        String registeredAt) {
+        String registeredAt,
+        boolean aiCategorized) {
 }
