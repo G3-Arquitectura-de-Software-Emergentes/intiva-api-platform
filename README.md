@@ -1,6 +1,6 @@
 # Intiva Platform
 
-This API is made with Java, Spring Boot and Spring Data and MongoDB persistence.
+This API is made with Java, Spring Boot and Spring Data with PostgreSQL persistence.
 It also uses Spring Security and JWT for authentication and authorization.
 
 ## Summary
@@ -23,13 +23,17 @@ For the development of this API, the following technologies were used:
 
 ### Main Stack
 
-- Java 21: The programming language used for the development of the API.
+- Java 24: The programming language used for the development of the API.
 - Spring Boot: A framework for building Java applications, used to create the API.
-- Spring Data: A framework for data access, used to interact with the MongoDB database.
+- Spring Data: A framework for data access, used to interact with the PostgreSQL database.
 - PostgreSQL: A relational database management system, used for storing data in the application.
 - Redis: An in-memory data structure store, used for caching and improving performance of the application.
 - Spring Security: A framework for securing Java applications, used for authentication and authorization.
 - JWT (JSON Web Tokens): A standard for securely transmitting information between parties, used for authentication and authorization.
+- RabbitMQ: A message broker, used to publish plan events reliably (transactional outbox) between services.
+- Spring Cloud Gateway: The single public entry point of the AI plan PoC.
+- Google Gemini (`gemini-3.1-flash-lite`): The AI model behind the monthly plan agent and expense category suggestions.
+- Firebase Cloud Messaging: Push delivery of plan notices.
 - Swagger: A tool for documenting and testing RESTful APIs, used to create API documentation and provide an interface for testing the API.
 
 ### Testing
@@ -54,5 +58,7 @@ The project includes basic documentation and is available in the `docs` folder. 
 - Class Diagrams: includes class diagrams to illustrate the structure of the codebase and the relationships between classes.
 
 ## Plan mensual con IA
+
+La PoC añade un agente de IA con Gemini que propone un plan mensual (límite de gasto, aporte previsto a una meta y recordatorio) a partir del historial de gastos personales en PEN. El agente solo lee proyecciones agregadas y valida la salida del modelo; la aprobación ejecuta una escritura determinista e idempotente en Finances, Savings y Communications, cada uno con su base PostgreSQL. También sugiere la categoría de un gasto, sin registrarlo. Requiere Java 24, Docker y una clave `GEMINI_API_KEY`.
 
 Consulta la [guía de la PoC](poc/README.md) para levantar los servicios y probar el recorrido desde Android.
