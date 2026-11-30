@@ -1,25 +1,35 @@
 # Guion de la demo: plan mensual con IA
 
-Duración objetivo: 4 a 5 minutos. Se graba en el emulador o en el celular con el Gateway levantado y una cuenta con gastos de los dos meses anteriores.
+Duración: unos 3 min 20 s con narración. Se graba en un celular real con la app de App Distribution y el Gateway en HTTPS, usando una cuenta nueva. La narración es voz sintética en español peruano (`es-PE-CamilaNeural`).
 
 ## Preparación (antes de grabar)
 
 - Servicios arriba y `GET /health` en `ok`.
-- Sesión iniciada con una cuenta que tenga una billetera en PEN, la categoría «Alimentación», gastos personales previos (algunos de hasta S/ 10) y una meta personal activa en PEN.
-- Notificaciones permitidas si se muestra el push en un dispositivo real.
+- Cuenta nueva sin movimientos (la app muestra una guía de bienvenida de 5 pasos).
+- Notificaciones permitidas en el celular, para mostrar el push.
+- El botón **Sugerir categoría con IA** solo se activa cuando ya hay un monto escrito.
 
-## Escenas
+## Escenas y narración
 
-| # | Tiempo | Pantalla | Qué se hace | Qué se dice |
-| --- | --- | --- | --- | --- |
-| 1 | 0:00 | Inicio | Mostrar el saldo y las actividades recientes. | «Intiva ayuda a controlar gastos y ahorro. Hoy veremos cómo una IA prepara el plan del mes, pero la decisión final siempre es de la persona.» |
-| 2 | 0:30 | Transacciones, nuevo gasto | Escribir la descripción «Menú del día» y pulsar **Sugerir categoría con IA**. Aceptar la sugerencia y guardar. | «La IA propone una categoría. Puedo aceptarla o cambiarla, y el gasto solo se registra cuando yo guardo. Queda marcado con (IA).» |
-| 3 | 1:15 | Inicio, Agente · Plan mensual | Pulsar **Generar plan**. | «El agente lee un resumen de mis gastos de los últimos meses, sin datos sueltos, y propone un límite de gasto.» |
-| 4 | 1:50 | Borrador del plan | Editar el límite, añadir un aporte previsto a la meta y un recordatorio. Guardar. | «Puedo ajustar el límite, planificar un aporte a una meta y programar un recordatorio. El aporte es solo una previsión: no mueve dinero.» |
-| 5 | 2:40 | Borrador del plan | Pulsar **Aprobar**. Mostrar el estado de aplicación. | «Al aprobar se aplica de forma segura: si se repite el toque, el límite, el aporte y el recordatorio no se duplican.» |
-| 6 | 3:15 | Límites | Abrir la pantalla de límites del mes y mostrar el consumo. | «Aquí veo el límite por categoría, lo gastado y lo que me queda.» |
-| 7 | 3:40 | Transacciones | Registrar un gasto que cruce el límite. Abrir los avisos. | «Al cruzar el límite recibo un solo aviso, en la app y como notificación push.» |
-| 8 | 4:15 | Cierre | Volver a Inicio. | «Una IA que propone, una persona que decide, y un sistema que no repite ni oculta nada.» |
+| # | Pantalla | Qué se hace | Narración |
+| --- | --- | --- | --- |
+| 1 | Inicio de sesión | Mostrar la pantalla de acceso. | «Hola. Esta es Intiva, una aplicación que ayuda a controlar los gastos y el ahorro. Hoy te muestro cómo una inteligencia artificial prepara el plan del mes, y cómo la decisión final siempre es de la persona.» |
+| 2 | Guía de bienvenida | Registrar el primer ingreso: categoría Salario, S/ 3000. | «Entro con una cuenta nueva y la app me guía paso a paso. Registro mi primer ingreso: elijo la categoría Salario, escribo tres mil soles y confirmo.» |
+| 3 | Inicio | Mostrar el ingreso registrado. | «Listo, el ingreso quedó registrado. Ahora voy a anotar un gasto pequeño.» |
+| 4 | Nuevo gasto | «Menu del dia», S/ 8, Alimentación. | «Escribo la descripción, menú del día, pongo ocho soles y elijo la categoría Alimentación.» |
+| 5 | Plan financiero | Pulsar **Generar plan**. | «Ahora viene lo importante: Intiva IA. Con mis gastos recientes, le pido que genere el plan del mes. El agente lee un resumen de lo que gasté, sin datos sueltos, y propone un límite de gasto.» |
+| 6 | Borrador del plan | Subir el límite a S/ 12 y añadir un recordatorio de pago (5 de diciembre). | «Aquí propone diez soles para Alimentación. Pero es solo un borrador, y yo puedo ajustarlo. Lo subo a doce soles y programo un recordatorio de pago, por ejemplo, el alquiler, el cinco de diciembre. Nada se aplica todavía.» |
+| 7 | Plan activo | Pulsar **Aprobar y aplicar plan**. | «Cuando estoy de acuerdo, apruebo y aplico el plan. Se aplica de forma segura: si se repite el toque, el límite y el recordatorio no se duplican.» |
+| 8 | Avisos y push | Mostrar la notificación y el aviso dentro de la app. | «Y recibo el aviso, dentro de la app y también como notificación push en el celular: límite de Alimentación aplicado, doce soles.» |
+| 9 | Inicio | Mostrar el saldo actualizado. | «El saldo se actualiza con mis movimientos: dos mil novecientos noventa y dos soles.» |
+| 10 | Nuevo gasto con IA | «Cafe con leche», S/ 4. Pulsar **Sugerir categoría con IA** y usar la sugerencia. | «Registro otro gasto: un café con leche, cuatro soles. Aquí uso Sugerir categoría con IA. La IA propone Alimentación, pero yo decido si la uso, y el gasto no se guarda hasta que yo lo confirmo.» |
+| 11 | Límites | Abrir Límites y pasar a diciembre. | «En la pantalla de límites veo el presupuesto del plan para diciembre: Alimentación, con un límite aprobado de doce soles, nada gastado todavía, y doce soles disponibles.» |
+| 12 | Cierre | Volver a Inicio. | «Y las pruebas automáticas del sistema comprueban que, al cruzar un límite, el aviso llega una sola vez. Una IA que propone, una persona que decide, y un sistema que no repite ni oculta nada. Gracias.» |
+
+## Pendiente de mostrar en vivo
+
+- Un gasto que **cruce** el límite del plan, con su aviso único y su push. El límite es de diciembre, así que solo se puede probar a partir del 1 de diciembre. Hasta entonces el cierre se apoya en las pruebas automáticas.
+- Un aporte previsto a una meta. La cuenta nueva no tiene metas.
 
 ## Si algo falla durante la grabación
 
