@@ -22,6 +22,11 @@ class GatewayRoutes {
             .and(route("plan-notifications").route(RequestPredicates.path("/api/v1/plan-notifications"),
                     http(communications)).build())
             .and(route("legacy").route(RequestPredicates.path("/api/v1/**"), http(legacy)).build())
+            .and(route("legacy-openapi").route(RequestPredicates.path("/v3/api-docs")
+                .or(RequestPredicates.path("/v3/api-docs/**"))
+                .or(RequestPredicates.path("/swagger-ui.html"))
+                .or(RequestPredicates.path("/swagger-ui/**"))
+                .or(RequestPredicates.path("/webjars/**")), http(legacy)).build())
             .and(RouterFunctions.route(RequestPredicates.GET("/health"), req -> ServerResponse.ok().body("ok")));
     }
 }
