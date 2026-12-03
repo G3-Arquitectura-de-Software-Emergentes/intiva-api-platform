@@ -32,6 +32,9 @@ class GatewayRoutesTest {
                 var body=client.post().uri(pair[0]).header("Authorization","Bearer test").retrieve().body(String.class);
                 assertEquals(pair[1]+":"+pair[0]+":Bearer test",body);
             }
+            for (var path: new String[]{"/v3/api-docs","/v3/api-docs/swagger-config","/swagger-ui.html","/swagger-ui/index.html"}) {
+                assertEquals("legacy:"+path+":null",client.get().uri(path).retrieve().body(String.class));
+            }
             assertThrows(org.springframework.web.client.HttpClientErrorException.NotFound.class,
                 ()->client.get().uri("/internal/plan-limits").retrieve().toBodilessEntity());
             assertThrows(org.springframework.web.client.HttpClientErrorException.NotFound.class,
