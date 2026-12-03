@@ -39,6 +39,7 @@ build/
 # Firebase Json
 src/main/resources/firebase/*.json
 firebase-service-account.json
+*-firebase-adminsdk-*.json
 
 /poc/target/
 /.env.poc

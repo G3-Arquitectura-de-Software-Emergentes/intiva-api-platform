@@ -82,7 +82,8 @@ public class PlanPushController {
             try {
                 FirebaseMessaging.getInstance(app).send(message);
             } catch (FirebaseMessagingException exception) {
-                if (exception.getMessagingErrorCode() != MessagingErrorCode.UNREGISTERED) {
+                var errorCode = exception.getMessagingErrorCode();
+                if (errorCode != MessagingErrorCode.UNREGISTERED && errorCode != MessagingErrorCode.SENDER_ID_MISMATCH) {
                     throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Firebase delivery will retry.");
                 }
                 device.deactivate();
