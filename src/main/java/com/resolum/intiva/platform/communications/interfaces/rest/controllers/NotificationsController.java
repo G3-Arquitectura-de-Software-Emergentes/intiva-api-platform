@@ -3,6 +3,10 @@ package com.resolum.intiva.platform.communications.interfaces.rest.controllers;
 import com.resolum.intiva.platform.communications.domain.model.queries.GetNotificationsByRecipientUserIdQuery;
 import com.resolum.intiva.platform.communications.domain.model.queries.GetUnreadNotificationsByRecipientUserIdQuery;
 import com.resolum.intiva.platform.communications.domain.services.NotificationQueryService;
+import com.resolum.intiva.platform.communications.domain.services.NotificationCommandService;
+import com.resolum.intiva.platform.communications.domain.model.commands.MarkNotificationAsReadCommand;
+import com.resolum.intiva.platform.communications.domain.model.queries.GetNotificationByIdQuery;
+import com.resolum.intiva.platform.iam.infrastructure.persistence.jpa.repositories.UserRepository;
 import com.resolum.intiva.platform.communications.interfaces.rest.assemblers.NotificationResourceFromEntityAssembler;
 import com.resolum.intiva.platform.communications.interfaces.rest.resources.responses.NotificationResource;
 import com.resolum.intiva.platform.shared.interfaces.rest.resource.MessageWrapperResponse;
@@ -15,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.security.Principal;
 
 /**
  * REST controller that exposes recipient-scoped notification queries.
@@ -28,14 +33,40 @@ public class NotificationsController {
      * Query service used to retrieve notifications for one recipient user.
      */
     private final NotificationQueryService notificationQueryService;
+    private final NotificationCommandService notificationCommandService;
+    private final UserRepository userRepository;
 
     /**
      * Creates the controller with the query service it needs.
      *
      * @param notificationQueryService notification query service
      */
-    public NotificationsController(NotificationQueryService notificationQueryService) {
+    public NotificationsController(NotificationQueryService notificationQueryService,
+                                   NotificationCommandService notificationCommandService,
+                                   UserRepository userRepository) {
         this.notificationQueryService = notificationQueryService;
+        this.notificationCommandService = notificationCommandService;
+        this.userRepository = userRepository;
+    }
+
+    @PatchMapping("/{notificationId}/read")
+    @Operation(summary = "Mark an owned notification as read",
+            description = "Persists READ for the authenticated recipient. Repeating the request is safe.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Read status persisted"),
+            @ApiResponse(responseCode = "401", description = "Authentication required"),
+            @ApiResponse(responseCode = "404", description = "Notification not found for this recipient")
+    })
+    public ResponseEntity<Void> markNotificationRead(@PathVariable Long notificationId, Principal principal) {
+        if (principal == null) return ResponseEntity.status(401).build();
+        var recipient = userRepository.findUserByEmail_Email(principal.getName());
+        if (recipient.isEmpty()) return ResponseEntity.status(401).build();
+        var notification = notificationQueryService.handle(new GetNotificationByIdQuery(notificationId));
+        if (notification.isEmpty() || !recipient.get().getId().equals(notification.get().getRecipientUserId())) {
+            return ResponseEntity.notFound().build();
+        }
+        notificationCommandService.handle(new MarkNotificationAsReadCommand(notificationId));
+        return ResponseEntity.noContent().build();
     }
 
     /**
