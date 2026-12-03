@@ -61,8 +61,9 @@ public class FirebaseMessagingGatewayImpl implements FirebaseMessagingGateway {
                     exception.getMessage(),
                     exception);
 
-            if (exception.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
-                deactivateUnregisteredDevice(
+            if (exception.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED ||
+                    exception.getMessagingErrorCode() == MessagingErrorCode.SENDER_ID_MISMATCH) {
+                deactivateUnusableDevice(
                         recipientUserId,
                         deviceToken
                 );
@@ -75,7 +76,7 @@ public class FirebaseMessagingGatewayImpl implements FirebaseMessagingGateway {
         }
     }
 
-    private void deactivateUnregisteredDevice(
+    private void deactivateUnusableDevice(
             Long recipientUserId,
             String deviceToken
     ) {
@@ -84,11 +85,11 @@ public class FirebaseMessagingGatewayImpl implements FirebaseMessagingGateway {
                 .ifPresentOrElse(device -> {
                     device.deactivate();
                     notificationDeviceRepository.save(device);
-                    log.warn("Deactivated unregistered FCM device token. user={}, notificationDeviceId={}, tokenPrefix={}",
+                    log.warn("Deactivated unusable FCM device token. user={}, notificationDeviceId={}, tokenPrefix={}",
                             recipientUserId,
                             device.getId(),
                             maskToken(deviceToken));
-                }, () -> log.warn("UNREGISTERED FCM token was not found in database. user={}, tokenPrefix={}",
+                }, () -> log.warn("Unusable FCM token was not found in database. user={}, tokenPrefix={}",
                         recipientUserId,
                         maskToken(deviceToken)));
     }

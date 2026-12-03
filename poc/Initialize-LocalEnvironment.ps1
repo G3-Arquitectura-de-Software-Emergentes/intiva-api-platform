@@ -15,7 +15,7 @@ $lines = foreach ($key in $keys) { "$key=$(New-LocalSecret)" }
 $lines += "GEMINI_API_KEY="
 $lines += "GEMINI_MODEL=gemini-3.1-flash-lite"
 $lines += "INTIVA_PLAN_PUSH_ENABLED=false"
-$lines += "FIREBASE_PROJECT_ID="
+$lines += "FIREBASE_PROJECT_ID=intiva-emergentes"
 $lines += "FIREBASE_CREDENTIALS_BASE64="
 [System.IO.File]::WriteAllLines((Join-Path (Get-Location) $Path), $lines)
 Write-Output "Created $Path. Set GEMINI_API_KEY locally before starting the demo."
