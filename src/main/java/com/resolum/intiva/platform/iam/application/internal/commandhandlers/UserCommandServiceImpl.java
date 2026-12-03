@@ -1,5 +1,7 @@
 package com.resolum.intiva.platform.iam.application.internal.commandhandlers;
 
+import com.resolum.intiva.platform.shared.domain.exceptions.InvalidCredentialsException;
+
 import com.resolum.intiva.platform.iam.application.internal.outboundservices.hashing.HashingService;
 import com.resolum.intiva.platform.iam.application.internal.outboundservices.token.TokenService;
 import com.resolum.intiva.platform.iam.domain.model.exceptions.UserWithEmailAlreadyExits;
@@ -142,9 +144,9 @@ public class UserCommandServiceImpl implements UserCommandService {
     public Optional<ImmutablePair<User, String>> handle(SignInCommand command) {
         var user = userRepository.findUserByEmail_Email(command.email().getValue());
         if (user.isEmpty())
-            throw new RuntimeException("User not found");
+            throw new InvalidCredentialsException("Invalid credentials");
         if (!hashingService.matches(command.password().getValue(), user.get().getPasswordHash().getValue()))
-            throw new RuntimeException("Invalid password");
+            throw new InvalidCredentialsException("Invalid credentials");
         var token = tokenService.generateToken(user.get().getEmail().email());
         return Optional.of(ImmutablePair.of(user.get(), token));
     }

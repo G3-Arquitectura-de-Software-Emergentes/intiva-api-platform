@@ -10,6 +10,7 @@ import com.resolum.intiva.platform.iam.interfaces.rest.resources.requests.SignUp
 import com.resolum.intiva.platform.iam.interfaces.rest.resources.responses.AuthenticatedUserResource;
 import com.resolum.intiva.platform.iam.interfaces.rest.resources.responses.UserResource;
 import com.resolum.intiva.platform.shared.interfaces.rest.resource.MessageResource;
+import com.resolum.intiva.platform.shared.domain.exceptions.InvalidCredentialsException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -140,8 +141,8 @@ public class AuthenticationController {
                     )
             ),
             @ApiResponse(
-                    responseCode = "404",
-                    description = "User not found or invalid credentials"
+                    responseCode = "401",
+                    description = "Invalid credentials"
             ),
             @ApiResponse(
                     responseCode = "500",
@@ -158,7 +159,7 @@ public class AuthenticationController {
             var authenticatedUser = userCommandService.handle(signInCommand);
 
             if (authenticatedUser.isEmpty()) {
-                return ResponseEntity.notFound().build();
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new MessageResource("Invalid credentials"));
             }
 
             var authenticatedUserResource = AuthenticatedUserResourceFromEntityAssembler.toResourceFromEntity(
@@ -168,8 +169,12 @@ public class AuthenticationController {
 
             return new ResponseEntity<>(authenticatedUserResource, HttpStatus.OK);
 
+        } catch (InvalidCredentialsException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new MessageResource("Invalid credentials"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new MessageResource("Invalid sign-in request"));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new MessageResource(e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new MessageResource("Unable to sign in"));
         }
     }
 }
